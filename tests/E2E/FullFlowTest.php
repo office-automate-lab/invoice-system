@@ -208,10 +208,111 @@ final class FullFlowTest extends TestCase
         $headers = $this->request('GET', '/')['headers'];
         self::assertMatchesRegularExpression("/Content-Security-Policy:.*script-src 'self'/i", $headers);
         self::assertMatchesRegularExpression('/X-Content-Type-Options:\s*nosniff/i', $headers);
+        self::assertStringNotContainsStringIgnoringCase('X-Powered-By', $headers, 'PHP のバージョンを出さない');
 
         // 11. ログアウト後は入れない
         $this->request('POST', '/logout', ['_token' => $token]);
         self::assertSame('/login', $this->request('GET', "/documents/{$invoiceId}")['location']);
+    }
+
+    private function login(string $email, string $password): array
+    {
+        $token = $this->token('/login');
+        return $this->request('POST', '/login', ['_token' => $token, 'email' => $email, 'password' => $password]);
+    }
+
+    public function testManagementScreensAndAccountSecurity(): void
+    {
+        // セッション Cookie は HttpOnly・SameSite=Lax。ログインでセッション ID が変わる (セッション固定攻撃の対策)
+        $sessionId = function (): string {
+            preg_match('/\tINVSESSID\t(\S+)/', (string) file_get_contents($this->cookieJar), $m);
+            return $m[1] ?? '';
+        };
+        $token = $this->token('/login');
+        $before = $sessionId();
+        self::assertNotSame('', $before);
+        $login = $this->request('POST', '/login', ['_token' => $token, 'email' => DemoSeeder::ADMIN_EMAIL, 'password' => DemoSeeder::PASSWORD]);
+        self::assertSame('/', $login['location']);
+        self::assertNotSame($before, $sessionId(), 'ログイン後は別のセッション ID');
+        self::assertMatchesRegularExpression('/^Set-Cookie:[^\r\n]*HttpOnly/mi', $login['headers']);
+        self::assertMatchesRegularExpression('/^Set-Cookie:[^\r\n]*SameSite=Lax/mi', $login['headers']);
+        $token = $this->token('/items/new');
+        $suffix = bin2hex(random_bytes(3));
+
+        // 商品: 登録 → 一覧に表示 → 不正な単価は 422 → 削除
+        $res = $this->request('POST', '/items', ['_token' => $token, 'code' => "E2E-{$suffix}", 'name' => "E2E商品{$suffix}",
+            'unit' => '個', 'unit_price' => '１,２００', 'tax_rate' => '8', 'is_active' => '1']);
+        self::assertSame('/items', $res['location']);
+        $list = $this->request('GET', '/items')['body'];
+        self::assertStringContainsString("E2E商品{$suffix}", $list);
+        self::assertStringContainsString('1,200', $list, '全角・カンマ付きの単価を数値として保存');
+        self::assertSame(422, $this->request('POST', '/items', ['_token' => $token, 'name' => 'x', 'unit_price' => '1.234', 'tax_rate' => '10'])['status']);
+        self::assertSame(422, $this->request('POST', '/items', ['_token' => $token, 'name' => 'x', 'unit_price' => '100', 'tax_rate' => '5'])['status']);
+        preg_match('#E2E商品' . $suffix . '.*?/items/(\d+)/edit#s', $list, $m);
+        $itemId = (int) ($m[1] ?? 0);
+        self::assertGreaterThan(0, $itemId, '登録した商品の ID');
+        self::assertSame('/items', $this->request('POST', "/items/{$itemId}/delete", ['_token' => $token])['location']);
+        $after = $this->request('GET', '/items')['body'];
+        self::assertStringContainsString("「E2E商品{$suffix}」を削除しました", $after);
+        self::assertStringNotContainsString("/items/{$itemId}/edit", $after);
+
+        // 取引先: 書類作成画面からの登録は作成画面へ戻る。許可していない戻り先は無視する
+        $back = $this->request('POST', '/clients', ['_token' => $token, 'name' => "E2E戻り先{$suffix}", 'honorific' => '御中',
+            'return_to' => '/documents/new?type=invoice']);
+        self::assertMatchesRegularExpression('#^/documents/new\?type=invoice&client_id=\d+$#', (string) $back['location']);
+        $evil = $this->request('POST', '/clients', ['_token' => $token, 'name' => "E2E外部{$suffix}", 'honorific' => '御中',
+            'return_to' => 'https://evil.example/']);
+        $evilId = $this->idFrom($evil['location'], '#^/clients/(\d+)$#');
+
+        // 取引先: 書類のない取引先は削除できる。書類がある取引先は削除できない
+        self::assertSame('/clients', $this->request('POST', "/clients/{$evilId}/delete", ['_token' => $token])['location']);
+        self::assertSame(404, $this->request('GET', "/clients/{$evilId}")['status']);
+        $st = Database::connection()->prepare("SELECT client_id FROM documents WHERE status = 'issued' AND title = '社内イベント ケータリング一式' LIMIT 1");
+        $st->execute();
+        $usedClient = (int) $st->fetchColumn();
+        self::assertSame("/clients/{$usedClient}", $this->request('POST', "/clients/{$usedClient}/delete", ['_token' => $token])['location']);
+        self::assertStringContainsString('書類がある取引先は削除できません', $this->request('GET', "/clients/{$usedClient}")['body']);
+
+        // 保存前の PDF プレビュー
+        $preview = $this->request('POST', '/documents/preview', ['_token' => $token, 'doc_type' => 'invoice', 'client_id' => (string) $usedClient,
+            'issue_date' => date('Y-m-d'), 'due_date' => date('Y-m-d', strtotime('+30 days')), 'price_mode' => 'exclusive',
+            'rounding_mode' => 'floor'] + self::lines());
+        self::assertSame(200, $preview['status']);
+        self::assertStringStartsWith('%PDF-', $preview['body']);
+
+        // ユーザー追加 (弱いパスワードは拒否) → そのユーザーでパスワード変更
+        $email = "e2e-{$suffix}@example.com";
+        $token = $this->token('/settings/users');
+        self::assertSame(422, $this->request('POST', '/settings/users', ['_token' => $token, 'name' => 'E2E', 'email' => $email, 'role' => 'member', 'password' => 'short'])['status']);
+        self::assertSame('/settings/users', $this->request('POST', '/settings/users', ['_token' => $token, 'name' => 'E2E 利用者', 'email' => $email, 'role' => 'member', 'password' => 'first-pass-123'])['location']);
+        $adminJar = $this->cookieJar;
+        $this->cookieJar = tempnam(sys_get_temp_dir(), 'e2e');
+        self::assertSame('/', $this->login($email, 'first-pass-123')['location']);
+        $token = $this->token('/account/password');
+        self::assertSame(422, $this->request('POST', '/account/password', ['_token' => $token, 'current_password' => 'wrong-pass-123',
+            'new_password' => 'second-pass-456', 'new_password_confirmation' => 'second-pass-456'])['status']);
+        self::assertSame('/', $this->request('POST', '/account/password', ['_token' => $token, 'current_password' => 'first-pass-123',
+            'new_password' => 'second-pass-456', 'new_password_confirmation' => 'second-pass-456'])['location']);
+        $this->request('POST', '/logout', ['_token' => $token]);
+
+        // 5 回続けて失敗するとロック → 正しいパスワードでも入れない → 管理者が解除 → 入れる
+        for ($i = 0; $i < 5; $i++) {
+            self::assertSame(422, $this->login($email, 'wrong-pass-999')['status']);
+        }
+        $locked = $this->login($email, 'second-pass-456');
+        self::assertSame(422, $locked['status']);
+        self::assertStringContainsString('一時的にロックしています', $locked['body']);
+        @unlink($this->cookieJar);
+        $this->cookieJar = $adminJar;
+        $st = Database::connection()->prepare('SELECT id FROM users WHERE email = ?');
+        $st->execute([$email]);
+        $userId = (int) $st->fetchColumn();
+        $token = $this->token('/settings/users');
+        self::assertSame('/settings/users', $this->request('POST', "/settings/users/{$userId}/unlock", ['_token' => $token])['location']);
+        $this->cookieJar = tempnam(sys_get_temp_dir(), 'e2e');
+        self::assertSame('/', $this->login($email, 'second-pass-456')['location'], 'ロック解除後は新しいパスワードで入れる');
+        @unlink($this->cookieJar);
+        $this->cookieJar = $adminJar;
     }
 
     public function testMemberCannotOpenAdminSettings(): void
