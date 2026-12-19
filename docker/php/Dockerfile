@@ -9,6 +9,7 @@ RUN apt-get update \
  && docker-php-ext-configure gd --with-jpeg --with-freetype \
  && docker-php-ext-install -j"$(nproc)" pdo_mysql gd zip \
  && a2enmod headers \
+ && git config --system --add safe.directory /var/www/html \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

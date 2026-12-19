@@ -15,6 +15,9 @@ jobs:
     name: Docker Compose で起動してテスト
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
 
@@ -45,7 +48,7 @@ jobs:
           grep -q 'ログイン' login.html
 
       - name: 単体・結合・PDF のテスト
-        run: docker compose exec -T app composer test -- --testdox --colors=never
+        run: docker compose exec -T app composer test -- --testdox --colors=never | tee phpunit.txt
 
       - name: サンプル PDF の生成 (日本語フォントの埋め込みを確認)
         run: |
@@ -53,12 +56,31 @@ jobs:
           test "$(grep -c '日本語フォント埋め込み: BIZ UDPゴシック' pdf.txt)" -eq 8
 
       - name: HTTP 経由の通しテスト (E2E)
-        run: docker compose exec -T app composer test:e2e -- --testdox --colors=never
+        run: docker compose exec -T app composer test:e2e -- --testdox --colors=never | tee e2e.txt
 
       - name: README のコマンドでサンプルデータを入れ直せる
         run: |
           docker compose exec -T -u www-data app php bin/seed.php --fresh
           curl -fsS -o /dev/null http://localhost:8080/login
+
+      - name: 結果の要約
+        if: always()
+        run: |
+          {
+            echo "## Docker Compose 上のテスト結果"
+            echo
+            echo '```text'
+            docker compose exec -T app php -v | head -1
+            docker compose exec -T db mysql --version
+            echo
+            echo "[単体・結合・PDF]"
+            grep -E '^(OK|Tests:|FAILURES)' phpunit.txt || echo "(結果なし)"
+            echo "[E2E]"
+            grep -E '^(OK|Tests:|FAILURES)' e2e.txt || echo "(結果なし)"
+            echo "[サンプル PDF]"
+            cat pdf.txt || echo "(結果なし)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 生成した PDF を保存
         if: always()
@@ -77,9 +99,21 @@ jobs:
     name: 画面の計算 (JavaScript)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: node --test tests/js/calc.test.cjs
+      - name: node --test
+        run: |
+          node --test tests/js/calc.test.cjs | tee node.txt
+          {
+            echo "## JavaScript の計算テスト"
+            echo
+            echo '```text'
+            grep -E '^ℹ (tests|pass|fail)' node.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
