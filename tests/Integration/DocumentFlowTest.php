@@ -148,6 +148,12 @@ final class DocumentFlowTest extends DatabaseTestCase
         $snapshot = json_decode((string) (new DocumentRepository($this->pdo))->find($t['org'], $id)['company_snapshot'], true);
         self::assertSame('事業者A 株式会社', $snapshot['company_name']);
         self::assertSame('T1234567890123', $snapshot['registration_number']);
+
+        // 取引先の名称・住所を変えても、発行済みの書類の宛先は変わらない
+        $this->pdo->prepare('UPDATE clients SET name = ?, address1 = ? WHERE id = ?')->execute(['取引先名変更後', '変更後の住所', $t['client']]);
+        $client = json_decode((string) (new DocumentRepository($this->pdo))->find($t['org'], $id)['client_snapshot'], true);
+        self::assertSame('事業者Aの取引先', $client['name']);
+        self::assertSame('東京都架空区2-2', $client['address1']);
     }
 
     public function testOtherOrganizationCannotAccessDocuments(): void
