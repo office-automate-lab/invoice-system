@@ -1,0 +1,165 @@
+{
+  "_comment": "税計算のテストケース。PHP (tests/Unit/TaxCalculatorTest.php) と JS (tests/js/calc.test.cjs) の両方で同じ期待値を検証する。期待値は手計算。",
+  "cases": [
+    {
+      "name": "税抜・切り捨て: 10% と 8% の混在",
+      "price_mode": "exclusive", "rounding": "floor",
+      "lines": [
+        {"unit_price": "1000", "quantity": "3", "tax_rate": 10},
+        {"unit_price": "980", "quantity": "35", "tax_rate": 8}
+      ],
+      "expected": {"line_amounts": [3000, 34300], "summaries": {"10": {"taxable": 3000, "tax": 300}, "8": {"taxable": 34300, "tax": 2744}},
+                   "subtotal": 37300, "tax_total": 3044, "total": 40344}
+    },
+    {
+      "name": "端数処理は税率ごとに 1 回 (行ごとなら 10+10+10=30 円になる) 切り捨て",
+      "price_mode": "exclusive", "rounding": "floor",
+      "lines": [
+        {"unit_price": "105", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "105", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "105", "quantity": "1", "tax_rate": 10}
+      ],
+      "expected": {"line_amounts": [105, 105, 105], "summaries": {"10": {"taxable": 315, "tax": 31}}, "subtotal": 315, "tax_total": 31, "total": 346}
+    },
+    {
+      "name": "端数処理は税率ごとに 1 回 四捨五入 (31.5 → 32)",
+      "price_mode": "exclusive", "rounding": "round",
+      "lines": [
+        {"unit_price": "105", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "105", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "105", "quantity": "1", "tax_rate": 10}
+      ],
+      "expected": {"line_amounts": [105, 105, 105], "summaries": {"10": {"taxable": 315, "tax": 32}}, "subtotal": 315, "tax_total": 32, "total": 347}
+    },
+    {
+      "name": "端数処理は税率ごとに 1 回 切り上げ",
+      "price_mode": "exclusive", "rounding": "ceil",
+      "lines": [
+        {"unit_price": "105", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "105", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "105", "quantity": "1", "tax_rate": 10}
+      ],
+      "expected": {"line_amounts": [105, 105, 105], "summaries": {"10": {"taxable": 315, "tax": 32}}, "subtotal": 315, "tax_total": 32, "total": 347}
+    },
+    {
+      "name": "小数の単価・数量 (12.5 × 3.3 = 41.25, 0.99 × 7 = 6.93) 切り捨て",
+      "price_mode": "exclusive", "rounding": "floor",
+      "lines": [
+        {"unit_price": "12.5", "quantity": "3.3", "tax_rate": 8},
+        {"unit_price": "0.99", "quantity": "7", "tax_rate": 8}
+      ],
+      "expected": {"line_amounts": [41, 6], "summaries": {"8": {"taxable": 47, "tax": 3}}, "subtotal": 47, "tax_total": 3, "total": 50}
+    },
+    {
+      "name": "小数の単価・数量 四捨五入",
+      "price_mode": "exclusive", "rounding": "round",
+      "lines": [
+        {"unit_price": "12.5", "quantity": "3.3", "tax_rate": 8},
+        {"unit_price": "0.99", "quantity": "7", "tax_rate": 8}
+      ],
+      "expected": {"line_amounts": [41, 7], "summaries": {"8": {"taxable": 48, "tax": 4}}, "subtotal": 48, "tax_total": 4, "total": 52}
+    },
+    {
+      "name": "小数の単価・数量 切り上げ",
+      "price_mode": "exclusive", "rounding": "ceil",
+      "lines": [
+        {"unit_price": "12.5", "quantity": "3.3", "tax_rate": 8},
+        {"unit_price": "0.99", "quantity": "7", "tax_rate": 8}
+      ],
+      "expected": {"line_amounts": [42, 7], "summaries": {"8": {"taxable": 49, "tax": 4}}, "subtotal": 49, "tax_total": 4, "total": 53}
+    },
+    {
+      "name": "浮動小数点の罠 (1.15 × 100 は float だと 114.999…) ",
+      "price_mode": "exclusive", "rounding": "floor",
+      "lines": [{"unit_price": "1.15", "quantity": "100", "tax_rate": 10}],
+      "expected": {"line_amounts": [115], "summaries": {"10": {"taxable": 115, "tax": 11}}, "subtotal": 115, "tax_total": 11, "total": 126}
+    },
+    {
+      "name": "税込単価: 割り切れる場合 (10% と 8%)",
+      "price_mode": "inclusive", "rounding": "round",
+      "lines": [
+        {"unit_price": "33000", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "2200", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "1080", "quantity": "2", "tax_rate": 8}
+      ],
+      "expected": {"line_amounts": [33000, 2200, 2160], "summaries": {"10": {"taxable": 32000, "tax": 3200}, "8": {"taxable": 2000, "tax": 160}},
+                   "subtotal": 34000, "tax_total": 3360, "total": 37360}
+    },
+    {
+      "name": "税込単価: 1000 円 (内税 90.90… 円) 切り捨て",
+      "price_mode": "inclusive", "rounding": "floor",
+      "lines": [{"unit_price": "1000", "quantity": "1", "tax_rate": 10}],
+      "expected": {"line_amounts": [1000], "summaries": {"10": {"taxable": 910, "tax": 90}}, "subtotal": 910, "tax_total": 90, "total": 1000}
+    },
+    {
+      "name": "税込単価: 1000 円 四捨五入",
+      "price_mode": "inclusive", "rounding": "round",
+      "lines": [{"unit_price": "1000", "quantity": "1", "tax_rate": 10}],
+      "expected": {"line_amounts": [1000], "summaries": {"10": {"taxable": 909, "tax": 91}}, "subtotal": 909, "tax_total": 91, "total": 1000}
+    },
+    {
+      "name": "値引き行 (マイナス単価)",
+      "price_mode": "exclusive", "rounding": "floor",
+      "lines": [
+        {"unit_price": "50000", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "-5000", "quantity": "1", "tax_rate": 10}
+      ],
+      "expected": {"line_amounts": [50000, -5000], "summaries": {"10": {"taxable": 45000, "tax": 4500}}, "subtotal": 45000, "tax_total": 4500, "total": 49500}
+    },
+    {
+      "name": "マイナスの端数は 0 方向に切り捨て (-33.33 → -33)",
+      "price_mode": "exclusive", "rounding": "floor",
+      "lines": [
+        {"unit_price": "100", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "-33.33", "quantity": "1", "tax_rate": 10}
+      ],
+      "expected": {"line_amounts": [100, -33], "summaries": {"10": {"taxable": 67, "tax": 6}}, "subtotal": 67, "tax_total": 6, "total": 73}
+    },
+    {
+      "name": "マイナスの端数 切り上げ (-33.33 → -34)",
+      "price_mode": "exclusive", "rounding": "ceil",
+      "lines": [
+        {"unit_price": "100", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "-33.33", "quantity": "1", "tax_rate": 10}
+      ],
+      "expected": {"line_amounts": [100, -34], "summaries": {"10": {"taxable": 66, "tax": 7}}, "subtotal": 66, "tax_total": 7, "total": 73}
+    },
+    {
+      "name": "対象外 (0%) の立替金を含む",
+      "price_mode": "exclusive", "rounding": "floor",
+      "lines": [
+        {"unit_price": "10000", "quantity": "1", "tax_rate": 10},
+        {"unit_price": "4620", "quantity": "1", "tax_rate": 0}
+      ],
+      "expected": {"line_amounts": [10000, 4620], "summaries": {"10": {"taxable": 10000, "tax": 1000}, "0": {"taxable": 4620, "tax": 0}},
+                   "subtotal": 14620, "tax_total": 1000, "total": 15620}
+    },
+    {
+      "name": "上限値 (単価 99,999,999.99 × 数量 99,999.99) でも桁あふれしない",
+      "price_mode": "exclusive", "rounding": "floor",
+      "lines": [{"unit_price": "99999999.99", "quantity": "99999.99", "tax_rate": 10}],
+      "expected": {"line_amounts": [9999998999000], "summaries": {"10": {"taxable": 9999998999000, "tax": 999999899900}},
+                   "subtotal": 9999998999000, "tax_total": 999999899900, "total": 10999998898900}
+    }
+  ],
+  "parse_cases": [
+    ["1000", 2, 100000],
+    ["1,234.5", 2, 123450],
+    ["１２３", 2, 12300],
+    ["１，０００．５", 2, 100050],
+    ["¥1,000", 2, 100000],
+    [" 12 ", 2, 1200],
+    ["-0.5", 2, -50],
+    ["1.230", 2, 123],
+    ["1.234", 2, null],
+    ["1e3", 2, null],
+    ["abc", 2, null],
+    ["", 2, null],
+    ["1.", 2, null],
+    [".5", 2, null],
+    ["--1", 2, null],
+    ["12345678901234567", 2, null],
+    ["1500", 0, 1500],
+    ["1500.5", 0, null]
+  ]
+}
