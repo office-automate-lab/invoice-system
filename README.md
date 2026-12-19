@@ -1,5 +1,7 @@
 # 見積書・請求書・領収書 自動作成システム
 
+[![テスト](https://github.com/office-automate-lab/invoice-system/actions/workflows/test.yml/badge.svg)](https://github.com/office-automate-lab/invoice-system/actions/workflows/test.yml)
+
 見積書を作れば、ボタン 1 つで請求書・納品書に変換でき、入金を登録すると領収書まで作れる Web システムです。
 個人事業主と小規模事業者での利用を想定した、自主制作のポートフォリオ作品です (PHP 8 / MySQL / Docker)。
 
@@ -52,7 +54,7 @@ docker compose up -d --build
 
 http://localhost:8080 を開き、下のデモ用アカウントでログインします。初回は依存パッケージの導入とサンプルデータの投入に数分かかります。
 
-> **注意: Docker での起動は未検証です。** 作者の PC に Docker が無いため、動作確認は Windows 上で PHP と MySQL を直接動かして行いました (下記「検証状況」)。
+> この手順での起動とテストは、GitHub Actions (Linux) で変更のたびに自動で確認しています (上のバッジ)。Windows / Mac の Docker Desktop では確認していません。
 > Docker を使わない起動方法は [docs/環境構築手順書.md](docs/環境構築手順書.md) にあります。
 
 ### デモ用アカウント
@@ -90,10 +92,10 @@ http://localhost:8080 を開き、下のデモ用アカウントでログイン�
 
 | 項目 | 状況 |
 |---|---|
-| 自動テスト | 単体・結合・PDF 132 件、E2E (HTTP 経由) 3 件、JavaScript 36 件。すべて成功 |
+| 自動テスト | 単体・結合・PDF 132 件、E2E (HTTP 経由) 3 件、JavaScript 36 件。Docker Compose 上と Windows 上の両方ですべて成功 |
 | ブラウザでの通し操作 | 架空の取引先を登録 → 見積書 → 請求書 → 一部入金 → 残額入金 → 領収書まで確認 |
 | 税計算・端数処理・改ページ・不正な入力 | 自動テストと画面・PDF の目視で確認 |
-| Docker Compose での起動 | **未検証** |
+| Docker Compose での起動 | GitHub Actions (Linux) で起動からテストまで自動確認。Windows / Mac の Docker Desktop は**未確認** |
 | ブラウザ上の PDF プレビュー表示 | **未確認** (確認に使ったブラウザが PDF を表示できないため。PDF ファイル自体は目視済み) |
 
 実行した結果は [docs/テスト結果.md](docs/テスト結果.md) にあります。

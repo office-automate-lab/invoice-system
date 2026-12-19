@@ -5,7 +5,7 @@
 | # | 機能 | 状況 | メモ |
 |---|---|---|---|
 | 1 | 開発方針・設計 | 完了 | `CLAUDE.md`、設計書、開発計画、ER 図 |
-| 2 | 実行環境 | 一部 | Docker Compose の構成は作成済み、**起動は未検証**。Windows で PHP 8.3 + MySQL 8.0 を直接動かして確認 |
+| 2 | 実行環境 | 完了 | Docker Compose は GitHub Actions (Linux) で起動とテストを自動確認。Windows 直接実行でも確認。Docker Desktop (Windows / Mac) は未確認 |
 | 3 | 共通部品 | 完了 | ルーター、PDO、セッション、CSRF、入力検査、アップロード |
 | 4 | 金額計算 | 完了 | PHP と JS で同じ期待値ファイルを使うテスト |
 | 5 | 認証・ユーザー | 完了 | ログイン、5 回失敗でロック、パスワード変更、ユーザー管理 |
@@ -15,7 +15,8 @@
 | 9 | 入金・ダッシュボード | 完了 | 入金状況の判定、KPI、グラフ、ランキング |
 | 10 | 通し確認 | 完了 | ブラウザで 取引先 → 見積 → 請求 → 一部入金 → 残額入金 → 領収書 |
 | 11 | 成果物 | 完了 | README、マニュアル、環境構築手順書、機能一覧、テスト仕様書・結果、紹介文、サンプル PDF、画面画像 |
-| 12 | 公開 | 未 | 機密情報の検査のあと、利用者の確認を得て GitHub に公開 |
+| 12 | 公開 | 完了 | https://github.com/office-automate-lab/invoice-system (公開リポジトリ) |
+| 13 | 自動テスト (CI) | 完了 | GitHub Actions で Docker Compose 起動 → 全テスト → サンプル PDF 生成 |
 
 ## 記録
 
@@ -28,8 +29,11 @@
 - 機能一覧で「自動テストで確認」としていた項目のうち、テストが無かったもの (商品の登録・削除、取引先の削除制限、戻り先の許可リスト、PDF プレビュー、Cookie の属性、セッション ID の変更、パスワード変更、ロックの解除、取引先情報の保存) にテストを追加した。
 - テスト結果: 単体・結合・PDF 132 件、E2E 3 件、JavaScript 36 件、すべて成功。
 
+- 機密情報の検査 (全コミットの作者・本文・画像・PDF) のあと、GitHub に公開した。
+- GitHub Actions で Docker Compose 上のテストを自動実行するようにした。初回の実行で、Apache でだけ起きる不具合が 3 件見つかり修正した (CSRF エラー画面が 500 になる、PDF プレビューが 500 になる、サンプルデータ投入後にロゴを保存できない)。修正後は Docker 上でも全テスト成功。
+
 ## 残っていること
 
-- Docker Compose での起動確認 (Docker のある環境で `docker compose up -d --build` → `composer test` → `composer test:e2e`)
+- Windows / Mac の Docker Desktop での起動確認
 - 別のブラウザ (Chrome / Edge / Safari / Firefox) での表示と PDF プレビューの確認
 - GitHub への公開
