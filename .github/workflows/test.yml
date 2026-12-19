@@ -1,0 +1,80 @@
+# README の手順どおり Docker Compose で起動し、その中ですべてのテストを実行する
+name: テスト
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    name: Docker Compose で起動してテスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: .env を用意 (.env.example をそのまま使用)
+        run: cp .env.example .env
+
+      - name: 起動 (docker compose up -d --build)
+        run: docker compose up -d --build
+
+      - name: 起動完了を待つ (依存パッケージ導入・DB 作成・サンプルデータ投入)
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://localhost:8080/login; then
+              echo "起動しました (${i} 回目の確認)"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "起動しませんでした"
+          docker compose ps
+          docker compose logs
+          exit 1
+
+      - name: ログイン画面の応答を確認
+        run: |
+          curl -fsS -D headers.txt -o login.html http://localhost:8080/login
+          cat headers.txt
+          grep -q 'ログイン' login.html
+
+      - name: 単体・結合・PDF のテスト
+        run: docker compose exec -T app composer test -- --testdox --colors=never
+
+      - name: サンプル PDF の生成 (日本語フォントの埋め込みを確認)
+        run: |
+          docker compose exec -T app php bin/generate-sample-pdfs.php | tee pdf.txt
+          test "$(grep -c '日本語フォント埋め込み: BIZ UDPゴシック' pdf.txt)" -eq 8
+
+      - name: HTTP 経由の通しテスト (E2E)
+        run: docker compose exec -T app composer test:e2e -- --testdox --colors=never
+
+      - name: 生成した PDF を保存
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sample-pdf-docker
+          path: samples/pdf/*.pdf
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: 失敗時のログ
+        if: failure()
+        run: docker compose logs
+
+  javascript:
+    name: 画面の計算 (JavaScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test tests/js/calc.test.cjs
