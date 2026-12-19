@@ -1,0 +1,45 @@
+/* 帳票 PDF 用スタイル (mPDF が解釈できる範囲の CSS だけを使う) */
+body { font-size: 9.5pt; color: #1f2a37; line-height: 1.45; }
+.title { text-align: center; font-size: 20pt; font-weight: bold; letter-spacing: 8pt; color: #13294b;
+         border-bottom: 2pt solid #13294b; padding-bottom: 2mm; margin-bottom: 5mm; }
+.meta td { font-size: 9pt; padding: 0.4mm 0; }
+.meta .label { color: #5b6878; width: 22mm; }
+.client-name { font-size: 14pt; font-weight: bold; border-bottom: 1pt solid #13294b; padding-bottom: 1mm; }
+.client-sub { font-size: 8.5pt; color: #3d4a5c; }
+.lead { font-size: 9pt; margin-top: 3mm; }
+.subject { font-size: 9.5pt; margin-top: 2mm; }
+.amount-box { border: 1.2pt solid #13294b; margin-top: 3mm; }
+.amount-box td { padding: 2mm 3mm; }
+.amount-box .label { background-color: #13294b; color: #ffffff; font-weight: bold; font-size: 10pt; width: 32mm; text-align: center; }
+.amount-box .value { font-size: 16pt; font-weight: bold; text-align: right; color: #13294b; }
+.amount-box .note { font-size: 8pt; color: #5b6878; text-align: right; width: 18mm; }
+.company { font-size: 8.5pt; color: #1f2a37; }
+.company .name { font-size: 11pt; font-weight: bold; color: #13294b; }
+.company .reg { font-size: 8.5pt; color: #13294b; }
+.lines { border-collapse: collapse; width: 100%; margin-top: 5mm; }
+.lines th { background-color: #13294b; color: #ffffff; font-weight: bold; font-size: 8.5pt; padding: 1.6mm 1.5mm;
+            border: 0.5pt solid #13294b; text-align: center; }
+.lines td { border: 0.5pt solid #b8c3d1; padding: 1.4mm 1.5mm; font-size: 9pt; vertical-align: top; }
+.lines tr.even td { background-color: #f3f6fa; }
+.num { text-align: right; }
+.center { text-align: center; }
+.mark { color: #b42318; font-weight: bold; }
+.totals { border-collapse: collapse; width: 100%; margin-top: 3mm; }
+.totals td { vertical-align: top; }
+.breakdown { border-collapse: collapse; width: 100%; }
+.breakdown th { background-color: #e6ecf3; color: #13294b; font-size: 8pt; padding: 1.2mm; border: 0.5pt solid #b8c3d1; }
+.breakdown td { font-size: 8.5pt; padding: 1.2mm; border: 0.5pt solid #b8c3d1; }
+.sum { border-collapse: collapse; width: 100%; }
+.sum td { padding: 1.4mm 2mm; border-bottom: 0.5pt solid #b8c3d1; font-size: 9.5pt; }
+.sum .label { color: #3d4a5c; }
+.sum tr.grand td { border-top: 1.2pt solid #13294b; border-bottom: 1.2pt solid #13294b; font-weight: bold; font-size: 11pt; color: #13294b; }
+.box { border: 0.5pt solid #b8c3d1; margin-top: 4mm; }
+.box td { padding: 2mm 3mm; font-size: 8.5pt; }
+.box .head { background-color: #e6ecf3; color: #13294b; font-weight: bold; width: 22mm; }
+.footnote { font-size: 7.5pt; color: #5b6878; margin-top: 1.5mm; }
+.footer { font-size: 7.5pt; color: #7a8796; }
+.receipt-amount { border-collapse: collapse; width: 100%; margin-top: 6mm; }
+.receipt-amount td { border-top: 1.5pt solid #13294b; border-bottom: 1.5pt solid #13294b; padding: 3mm; }
+.receipt-amount .value { font-size: 20pt; font-weight: bold; text-align: center; color: #13294b; letter-spacing: 1pt; }
+.stamp { border: 0.8pt dashed #7a8796; width: 24mm; height: 28mm; text-align: center; vertical-align: middle;
+         font-size: 7.5pt; color: #7a8796; }
