@@ -18,7 +18,7 @@ use PDO;
 /**
  * デモ用の架空データを投入する。社名・人名・住所・電話番号・登録番号はすべて架空。
  * - 電話番号は 0000 で始まる未使用番号、メールは example.com / example.jp (予約ドメイン)
- * - 登録番号 T1234567890123 はチェックディジットが合わないため、実在しない番号
+ * - 登録番号 T1234567890123 は架空 (法人番号の検査用数字の規則に合わない番号を選んでいる)
  * 乱数シードを固定しているので、同じ日付で実行すれば同じデータになる。
  */
 final class DemoSeeder
@@ -346,8 +346,8 @@ final class DemoSeeder
         // 3) 税込単価・四捨五入の請求書
         $incl = $this->service->createDraft($orgId, $userId, $this->input(DocumentType::Invoice, $clientIds[7], 'デザイン講座 受講料', $lastWeek, [
             ['デザイン講座 (全 3 回)', '1', '式', '33000', '10'],
-            ['教材費', '1', '冊', '2200', '10'],
-            ['焼き菓子セット', '2', '箱', '1080', '8'],
+            ['教材費', '1', '冊', '2000', '10'],
+            ['焼き菓子セット', '2', '箱', '1250', '8'],
         ], ['price_mode' => 'inclusive', 'rounding_mode' => 'round']));
         $this->service->issue($orgId, $incl);
         $this->showcase['inclusive_invoice'] = $incl;

@@ -215,12 +215,9 @@ final class DocumentService
             'receipt_purpose' => $source['title'] !== '' ? mb_substr($source['title'], 0, 90) . ' 代として' : 'お品代として',
             'price_mode' => $source['price_mode'],
             'rounding_mode' => $source['rounding_mode'],
-            // 備考: 請求書へは既定の備考 (振込手数料など)、領収書へは引き継がない (請求書向けの文言が残るため)
-            'notes' => match (true) {
-                $to === DocumentType::Invoice && $source['doc_type'] !== 'invoice' => (string) ($company['default_note'] ?? ''),
-                $to === DocumentType::Receipt => '',
-                default => (string) ($source['notes'] ?? ''),
-            },
+            // 備考は書類の種類ごとに意味が違う (見積の有効期限・振込手数料のお願いなど) ので引き継がない。
+            // 請求書には自社情報の既定の備考を入れる
+            'notes' => $to === DocumentType::Invoice ? (string) ($company['default_note'] ?? '') : '',
             'lines' => $lines,
         ];
         $in = DocumentInput::fromPost($to, $post);

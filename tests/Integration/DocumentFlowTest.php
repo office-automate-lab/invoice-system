@@ -26,9 +26,14 @@ final class DocumentFlowTest extends DatabaseTestCase
         $quote = $svc->createDraft($t['org'], $t['user'], $this->input(DocumentType::Quote, $t['client'], '2026-04-01', [
             ['作業費', '1', '120000', '10'],
             ['お弁当', '35', '980', '8'],
-        ]));
+        ], ['notes' => '有効期限内にご発注ください。']));
         self::assertNull($docs->find($t['org'], $quote)['doc_number'], '下書きは未採番');
         self::assertSame('Q-2026-0001', $svc->issue($t['org'], $quote));
+
+        // 納品書への変換: 見積書の備考 (有効期限など) は引き継がない
+        $delivery = $svc->convert($t['org'], $t['user'], $quote, DocumentType::Delivery, '2026-04-05');
+        self::assertSame('', (string) $docs->find($t['org'], $delivery)['notes']);
+        self::assertCount(2, $docs->lines($delivery));
 
         // 請求書へ変換 → 発行
         $invoice = $svc->convert($t['org'], $t['user'], $quote, DocumentType::Invoice, '2026-04-10');
