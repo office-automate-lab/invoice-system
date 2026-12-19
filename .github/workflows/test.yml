@@ -55,6 +55,11 @@ jobs:
       - name: HTTP 経由の通しテスト (E2E)
         run: docker compose exec -T app composer test:e2e -- --testdox --colors=never
 
+      - name: README のコマンドでサンプルデータを入れ直せる
+        run: |
+          docker compose exec -T -u www-data app php bin/seed.php --fresh
+          curl -fsS -o /dev/null http://localhost:8080/login
+
       - name: 生成した PDF を保存
         if: always()
         uses: actions/upload-artifact@v7

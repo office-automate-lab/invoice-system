@@ -117,7 +117,7 @@ http://localhost:8080 を開き、下のデモ用アカウントでログイン�
 docker compose exec app composer test        # 単体・結合・PDF
 docker compose exec app composer test:e2e    # HTTP 経由の通しテスト (デモ用 DB にデータが増えます)
 node --test tests/js/calc.test.cjs           # 画面の計算
-docker compose exec app php bin/seed.php --fresh            # サンプルデータを入れ直す
+docker compose exec -u www-data app php bin/seed.php --fresh   # サンプルデータを入れ直す (Web サーバーと同じユーザーで実行)
 docker compose exec app php bin/generate-sample-pdfs.php    # samples/pdf を作り直す
 ```
 

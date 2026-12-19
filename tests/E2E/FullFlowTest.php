@@ -204,6 +204,28 @@ final class FullFlowTest extends TestCase
         @unlink($fake);
         self::assertStringContainsString('PNG または JPEG の画像を選択してください', $this->request('GET', '/settings/company')['body']);
 
+        // 正しい画像は Web サーバーの権限で保存できる (Docker でフォルダーの所有者がずれていないか)。最後にデモのロゴに戻す
+        $pdo = Database::connection();
+        $orgSt = $pdo->prepare('SELECT organization_id FROM users WHERE email = ?');
+        $orgSt->execute([DemoSeeder::ADMIN_EMAIL]);
+        $orgId = (int) $orgSt->fetchColumn();
+        $logoSt = $pdo->prepare('SELECT logo_path FROM company_profiles WHERE organization_id = ?');
+        $logoSt->execute([$orgId]);
+        $demoLogo = $logoSt->fetchColumn();
+        $png = tempnam(sys_get_temp_dir(), 'up');
+        $img = imagecreatetruecolor(120, 40);
+        imagefill($img, 0, 0, imagecolorallocate($img, 30, 60, 120));
+        imagepng($img, $png);
+        imagedestroy($img);
+        $this->request('POST', '/settings/company/image', ['_token' => $token, 'kind' => 'logo',
+            'image' => new \CURLFile($png, 'image/png', 'logo.png')], true);
+        @unlink($png);
+        self::assertStringContainsString('ロゴ画像を登録しました', $this->request('GET', '/settings/company')['body']);
+        $logo = $this->request('GET', '/company-image/logo');
+        self::assertSame(200, $logo['status']);
+        self::assertStringStartsWith("\x89PNG", $logo['body']);
+        $pdo->prepare('UPDATE company_profiles SET logo_path = ? WHERE organization_id = ?')->execute([$demoLogo === false ? null : $demoLogo, $orgId]);
+
         // 10. セキュリティヘッダー
         $headers = $this->request('GET', '/')['headers'];
         self::assertMatchesRegularExpression("/Content-Security-Policy:.*script-src 'self'/i", $headers);

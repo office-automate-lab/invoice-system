@@ -73,12 +73,28 @@ final class PdfRenderer
         return new PdfResult($mpdf->Output('', 'S'), count($mpdf->pages), $this->fontDir() !== null);
     }
 
+    /**
+     * mPDF の作業フォルダー (フォントのキャッシュも置かれる)。
+     * Web サーバーとコマンド (root で実行されることがある) が同じフォルダーを使うと、
+     * 先に作った側の所有になって他方が書き込めなくなるため、実行ユーザーごとに分ける。
+     */
+    private static function tempDir(): string
+    {
+        $suffix = function_exists('posix_geteuid') ? '-' . posix_geteuid() : '';
+        foreach ([Config::rootPath('storage/tmp/mpdf' . $suffix), sys_get_temp_dir() . '/invoice-mpdf' . $suffix] as $dir) {
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            if (is_dir($dir) && is_writable($dir)) {
+                return $dir;
+            }
+        }
+        throw new \RuntimeException('PDF の作業フォルダーに書き込めません (storage/tmp の権限を確認してください)。');
+    }
+
     private function createMpdf(): Mpdf
     {
-        $tmp = Config::rootPath('storage/tmp/mpdf');
-        if (!is_dir($tmp)) {
-            @mkdir($tmp, 0775, true);
-        }
+        $tmp = self::tempDir();
         $config = [
             'mode' => 'utf-8',
             'format' => 'A4',

@@ -51,9 +51,17 @@ final class Response
         ]);
     }
 
+    /** 標準外のコード (419) も含め、理由句を付けて送る。Apache は理由句のない未知のコードを 500 に変えるため */
+    private const REASONS = [
+        200 => 'OK', 302 => 'Found', 303 => 'See Other', 400 => 'Bad Request', 403 => 'Forbidden',
+        404 => 'Not Found', 405 => 'Method Not Allowed', 413 => 'Content Too Large', 419 => 'Page Expired',
+        422 => 'Unprocessable Content', 429 => 'Too Many Requests', 500 => 'Internal Server Error',
+    ];
+
     public function send(): void
     {
-        http_response_code($this->status);
+        $protocol = preg_match('#^HTTP/\d(\.\d)?$#', (string) ($_SERVER['SERVER_PROTOCOL'] ?? '')) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.1';
+        header(sprintf('%s %d %s', $protocol, $this->status, self::REASONS[$this->status] ?? 'Status'), true, $this->status);
         foreach ($this->headers as $name => $value) {
             header($name . ': ' . $value);
         }
