@@ -1,0 +1,21 @@
+# 依存パッケージ (composer install で復元)
+/vendor/
+# 機密情報
+.env
+*.pem
+*.key
+credentials*.json
+# 実行時に作られるファイル
+/storage/uploads/*
+/storage/tmp/*
+/storage/logs/*
+!/storage/**/.gitkeep
+/.phpunit.cache/
+/.phpunit.result.cache
+# エディタ / OS
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+desktop.ini
+.DS_Store
